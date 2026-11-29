@@ -2,6 +2,7 @@
 
 @pythonCourseId = 22222222-0000-0000-0000-000000000001
 @sqlCourseId = 22222222-0000-0000-0000-000000000002
+@restCourseId = 22222222-0000-0000-0000-000000000003
 @newCourseId = 
 
 @idaToken = 
@@ -141,3 +142,7 @@ Authorization: Bearer {{jonasToken}}
 ### Instructor tries to register for own course => 403 Forbidden
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 Authorization: Bearer {{idaToken}}
+
+### Register for a course that is a draft
+POST {{host}}/api/courses/{{restCourseId}}/registrations
+Authorization: Bearer {{jonasToken}}
