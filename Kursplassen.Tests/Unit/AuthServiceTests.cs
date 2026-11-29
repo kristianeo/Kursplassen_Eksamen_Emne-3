@@ -56,6 +56,42 @@ public class AuthServiceTests
         await db.SaveChangesAsync();
         return user;
     }
+    
+    [Fact]
+    public async Task Register_NewUser_IsParticipantWithHashedPassword()
+    {
+        await using var db = CreateDb();
+        
+        var hasher = new Mock<IPasswordHasher<User>>();
+        hasher.Setup(h => 
+            h.HashPassword(It.IsAny<User>(), "Test1234!")).Returns("hashed-password");
+        
+        var service = new UserService(db, hasher.Object, CreateConfig(), NullLogger<UserService>.Instance);
+
+        var result = await service.RegisterAsync(new CreateUserDto
+        {
+            Email = "new@example.com", Password = "Test1234!", DisplayName = "New User"
+        });
+
+        var saved = await db.Users.AsNoTracking().SingleAsync(u => u.Id == result.Id);
+        Assert.Equal(UserRole.Participant, saved.Role);
+        Assert.Equal("hashed-password", saved.PasswordHash);
+        hasher.Verify(h => h.HashPassword(It.IsAny<User>(), "Test1234!"), Times.Once);
+    }
+
+    [Fact]
+    public async Task Register_ExistingEmail_ThrowsConflict()
+    {
+        await using var db = CreateDb();
+        await AddUserAsync(db);   // nora@example.com
+        var service = new UserService(db, CreateHasher(PasswordVerificationResult.Success).Object,
+            CreateConfig(), NullLogger<UserService>.Instance);
+
+        await Assert.ThrowsAsync<ConflictException>(() => service.RegisterAsync(new CreateUserDto
+        {
+            Email = "nora@example.com", Password = "Test1234!", DisplayName = "Nora Again"
+        }));
+    }
 
     [Fact]
     public async Task Login_InvalidEmail_ThrowsUnauthorized()
