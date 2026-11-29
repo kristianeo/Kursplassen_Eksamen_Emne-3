@@ -19,38 +19,32 @@ public class UserService(KursplassenDbContext connection,
 {
     public async Task<UserDto> RegisterAsync(CreateUserDto dto)
     {
-        await using var tx = await connection.Database
-            .BeginTransactionAsync(IsolationLevel.Serializable);
+        var email = dto.Email.Trim().ToLowerInvariant();
+        if (await connection.Users.AnyAsync(u => u.Email == email))
+            throw new ConflictException("The email is already in use");
+
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Email = email,
+            DisplayName = dto.DisplayName,
+            Role = UserRole.Participant,
+            CreatedAtUtc = DateTime.UtcNow
+        };
+        user.PasswordHash = hasher.HashPassword(user, dto.Password);
+
+        connection.Users.Add(user);
         try
         {
-            var email = dto.Email.Trim().ToLowerInvariant();
-            if (await connection.Users.AnyAsync(u => u.Email == email))
-                throw new ConflictException("The email is already in use");
-
-            User user = new User
-            {
-                Id = Guid.NewGuid(),
-                Email = dto.Email.Trim().ToLowerInvariant(),
-                DisplayName = dto.DisplayName,
-                Role = UserRole.Participant,
-                CreatedAtUtc = DateTime.UtcNow
-            };
-
-            user.PasswordHash = hasher.HashPassword(user, dto.Password);
-
-            connection.Users.Add(user);
             await connection.SaveChangesAsync();
-            await tx.CommitAsync();
-
-            Log.UserRegistered(logger, user.Id);
-            return user.ToDto();
         }
-        catch (Exception ex) when (ex is DbUpdateException)
+        catch (DbUpdateException)
         {
-            throw new ConflictException(
-                "Could not complete the registration. You may already be registered, " +
-                "and the email already in use. Please try again.");
+            throw new ConflictException("The email is already in use");
         }
+
+        Log.UserRegistered(logger, user.Id);
+        return user.ToDto();
     }
 
     public async Task<LoginResponseDto> LoginAsync(LoginDto dto)
