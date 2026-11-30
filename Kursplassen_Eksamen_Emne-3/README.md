@@ -51,7 +51,7 @@ A participant can:
 1. Start the database from the repository root:
 
    ```bash
-   docker compose up -d
+   docker compose up -d --wait
    ```
 
 2. Start the API:
@@ -87,6 +87,7 @@ from the same model in the in-memory database.
 
   ```bash
   docker compose down -v
+  docker compose up -d --wait
   ```
 
 ## API documentation and examples
@@ -97,7 +98,7 @@ from the same model in the in-memory database.
 
 ## Tests
 
-The test data (seeded data) follows that of Vedlegg 1, and all seeded users have the password `Test1234!`.
+The test data (seeded data) is based on Vedlegg 1 of the exam, and all seeded users have the password `Test1234!`.
 
 | Name | Email | Role |
 |---|---|---|
@@ -111,10 +112,10 @@ The test data (seeded data) follows that of Vedlegg 1, and all seeded users have
 
 The ids for the test data are fixed, so they stay the same every time the database is seeded.
 
-- **Unit tests:** Cover the business rules in the services. Uses an in-memory version of the database, a fake. 
-  - AuthService: The password hasher is mocked with Moq, and the configuration needed for the service is stubbed. The tests
-cover registering and login, throwing 409 registering an email in use, and 401 entering a wrong email/password. The tests
-  also check the role and hashed password.
+- **Unit tests:** Cover the business rules in the services. They use an in-memory version of the database, a fake. 
+  - AuthService: The password hasher is mocked with Moq, and the configuration is stubbed. The tests check that registration
+  gives the participant role and stores a hashed password, that an email already in use gives 409, and that a wrong email 
+  or password gives 401.
   - CourseService: Tests deleting a course with active registrations (409), and lowering the capacity below the number of
   active registrations (409). 
   - RegistrationService: Tests cancelling an already cancelled registration, and that cancelling a registration frees up the spot. 
@@ -151,9 +152,9 @@ dotnet test --filter "Category=Integration"
 ### How to use the manual API tests:
 
 - Open the `.http` file in the project folder: `Kursplassen_Eksamen_Emne-3/Kursplassen_Eksamen_Emne-3.http`
-- Run the three login requests and paste each token at the top of the page at their respective places (e.g. Ida login => idaToken)
+- Run the three login requests and paste each token at the top of the file at their respective places (e.g. Ida login => idaToken)
 - Test the requests top to bottom. 
-  - When creating a new course as Ida, paste the id at the top of the page under @newCourseId. 
+  - When creating a new course as Ida, paste the id at the top of the file under @newCourseId. 
   - When registering Jonas for the Python course, paste the id at the top under @jonasRegistration.
 
 ## Design choices
@@ -163,7 +164,7 @@ dotnet test --filter "Category=Integration"
 - **Authentication and authorization:** Login checks the email and the hashed password, and returns a JSON Web 
   Token with the user's id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
   policies, which also check if the user owns the course or registration.   
-- **Error handling:** A global error handler which turns errors into consistent `ProblemDetails` responses, with the correct
+- **Error handling:** A global error handler turns errors into consistent `ProblemDetails` responses, with the correct
   status code and a message. Unexpected errors return a generic 500 with no stack traces or internal details. 
 - **Logging:** Structured logging with message templates, so ids are stored as separate fields. Business
   events (registrations, logins, course changes) are logged in the services, and errors centrally in the
@@ -171,54 +172,58 @@ dotnet test --filter "Category=Integration"
 - **Health check:** `/health` checks that the API can reach its database, since the API can't work without it.
   Returns 200 (Healthy) or 503 (Unhealthy), so a monitoring tool can act on the status alone. 
 - **Rate limiting:** Registration and login share a rate limit of 10 requests per minute, returning 429 when exceeded.
-  This is to slow down mass account creation and password guessing, so requests over the limit are rejected straight away 
+  This is to slow down mass account creation and password guessing. Requests over the limit are rejected straight away 
   (queue limit 0) instead of waiting. 
 
 ## Possible improvements
 
 - **Rate limiting per IP address:** The limit is currently shared by all users, so one user can use up the
-  limit for everyone, or a lot of traffic can set it off. A stricter limit for failed logins would be beneficial
-  for password guessing.
-- **Automated tests for course registrations:** Since the endpoint uses a transaction, it cant run on the in-memory database.
-    Testing against a real MySql in a throwaway container could be a possible solution.
+  limit for everyone, or a lot of traffic can set it off. A stricter limit for failed logins would help against
+  password guessing.
+- **Automated tests for course registrations:** since the endpoint uses a transaction, it can't run on the in-memory database.
+  Testing against a real MySQL in a throwaway container could be a possible solution.
 - **Partial updates:** a `PATCH` endpoint would let instructors change single fields without sending the whole course.
 - **Managing instructors:** instructors only come from the seed data. An admin endpoint for promoting users to
   instructor would be needed in a real system.
 - **View course details:** `GET /api/courses/{courseId}` shows details for any course with a valid id, including
   drafts and cancelled courses. This is so users can see their past courses, and instructors their drafts and cancelled 
-  courses. A possible solution only show unpublished coursed to their owner, using a policy-based check. 
-- **Changing the status of a course with active registrations:** An instructor can edit the status of a course to Draft or 
+  courses. A possible solution is to only show unpublished coursed to their owner, using a policy-based check. 
+- **Changing the status of a course with active registrations:** an instructor can edit the status of a course to Draft or 
   Cancelled, while there are active registrations. The registrations then stay active on a non-active course. A solution
   could be to block the change to Draft, and cancel the active registrations when cancelling, also notifying the participants.
 
 ## Use of AI
 
-I used Claude as an AI assistant throughout this project: to make sure I included all the exam requirements, 
-to help save time writing code I had already structured beforehand, writing the seeder data, explain concepts,
-suggest improvements to my own code, and review the code for possible bugs or typing errors.
+I used Claude as an AI assistant throughout this project: to save time writing code I had already planned, to write the 
+seeder data, to explain concepts, to suggest improvements to my own code, and to review the code for bugs and typos. 
 
 What AI helped with:
 - Discussing code-first vs. database-first
 - Writing .gitignore
-- Adding Docker .yml-file for easy setup, changing port due to conflict, registering the correct db for the tests
+- Adding Docker .yml-file for easy setup, changing port due to conflict, registering the correct database for the tests
 - JWT and authorization policies - creating tokens on login, and help with how to create the CourseOwner and 
 RegistrationOwner policies
 - Setting up a global exception handler and documenting the error codes in Swagger
 - Moving the API into its own folder when adding the test project
 - Discussing rate-limiting options
 - Writing the .http examples I prompted 
+- Setting up the template for a universal logger method, to clean up the code where the logger is used 
 - Explaining the unit test concepts and showing me an example I used as a scaffold for further tests
 - Reviews and debugging: Finding wrong comparisons, typos, faulty route names and reviewing the tests
+- Writing the README.md template, and helping with formulating my own words for better clarity
 
 **How AI affected the solution:** It sped up the setup process and aided in debugging. It helped me with the issue of registering
 for a course again after cancelling, suggesting adding ActiveParticipantUserId with a unique index to allow re-registration.
+It showed me ways to clean up and organize the code better, for example with the universal logging and exception handlers. 
 
 **What I assessed, changed or developed further myself:** 
 - I wanted to create policies for CourseOwner and RegistrationOwner. In the AI suggestion, a user passed the policy
   when the course/registration didn't exist, and the service threw 404. Since the policy already looks up the
   course/registration, I made it return 404 itself, so the policy only succeeds when the user is the owner.
 - To add /health to Swagger, AI suggested the use of minimal APIs, but I decided to go with a controller to match the 
-  rest of the project layout. 
+  rest of the project layout.
+- I removed the transaction from user registration after working out that the unique index on email already
+  prevents duplicates. This made the code simpler and the registration logic possible to unit test.
 
 **Errors and limitations:** I did not let AI make any changes in the project, only give me suggestions. It could not build or run
 the project, so I had to test everything myself. I made these choices deliberately, to have full control and ownership over the 
