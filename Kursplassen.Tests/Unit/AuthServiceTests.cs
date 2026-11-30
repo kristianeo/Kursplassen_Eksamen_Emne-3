@@ -94,7 +94,7 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task Login_InvalidEmail_ThrowsUnauthorized()
+    public async Task Login_InvalidEmail_ThrowsUnauthorized_AndDoesntCheckPwd()
     {
         await using var db = CreateDb();
         
@@ -103,6 +103,8 @@ public class AuthServiceTests
         
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
             service.LoginAsync(new LoginDto { Email = "nobody@example.com", Password = "Test1234!" }));
+        hasher.Verify(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(),
+            "Test1234!"), Times.Never);
     }
 
     [Fact]
@@ -130,7 +132,8 @@ public class AuthServiceTests
         var loginResponseDto = await service.LoginAsync(new LoginDto { Email = "nora@example.com", Password = "Test1234!" });
         
         Assert.False(string.IsNullOrEmpty(loginResponseDto.Token));
-        hasher.Verify(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(), "Test1234!"), Times.Once);
+        hasher.Verify(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(), 
+            "Test1234!"), Times.Once);
     }
     
     [Fact]

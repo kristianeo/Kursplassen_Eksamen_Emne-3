@@ -48,7 +48,6 @@ public class CourseServiceTests
     [Fact]
     public async Task Edit_CapacityBelowActiveRegistrations_ThrowsConflict()
     {
-        // Arrange
         await using var db = CreateDb();
 
         var course = await AddCourseAsync(db, 10, 5);
@@ -61,8 +60,7 @@ public class CourseServiceTests
             StartsAtUtc = DateTime.UtcNow.AddDays(2),
             EndsAtUtc = DateTime.UtcNow.AddDays(3)
         };
-
-        // Act and assert
+        
         await Assert.ThrowsAsync<ConflictException>(() => service.Edit(editDto, course.Id));
     }
 

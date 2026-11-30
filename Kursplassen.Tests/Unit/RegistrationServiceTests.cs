@@ -21,9 +21,8 @@ public class RegistrationServiceTests
     [Fact]
     public async Task Cancel_AlreadyCancelledRegistration_ThrowsConflict()
     {
-        // Arrange
-        await using var db = CreateDb();
-        var registration = new Registration
+       await using var db = CreateDb();
+       var registration = new Registration
         {
             Id = Guid.NewGuid(),
             CourseId = Guid.NewGuid(),
@@ -37,7 +36,6 @@ public class RegistrationServiceTests
 
         var service = new RegistrationService(db, NullLogger<RegistrationService>.Instance);
 
-        // Act and assert
         await Assert.ThrowsAsync<ConflictException>(() => service.Cancel(registration.Id));
     }
 
