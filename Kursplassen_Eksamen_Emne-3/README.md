@@ -53,6 +53,7 @@ from the same model in the in-memory database.
 - Manual alternative (creates the tables, without starting the API):
 
   ```bash
+  dotnet tool install --global dotnet-ef
   dotnet ef database update --project Kursplassen_Eksamen_Emne-3
   ```
 
@@ -68,36 +69,43 @@ from the same model in the in-memory database.
 - OpenAPI document: http://localhost:5053/openapi/v1.json
 - Example requests: `Kursplassen_Eksamen_Emne-3/Kursplassen_Eksamen_Emne-3.http`
 
-TODO: How to use the `.http` file (which tool, run the login requests first, then top to bottom).
-TODO: List what the examples cover: registration, login, course flow, registering for a course,
-an authorization error and a validation error.
-
 ## Tests
 
 The test data(seeded data) follows that of Vedlegg 1, and all seeded users have the password `Test1234!`.
-The ids for the test data are fixed, as not to deal with unique ids every time the database is seeded, when testing 
-in the .http-file. 
 
-- Unit tests: Covers the business rules in the services. Uses an in-memory version of the database, a fake. 
+| Name | Email | Role |
+|---|---|---|
+| Ida Hansen | ida@example.com | Instructor |
+| Omar Ali | omar@example.com | Instructor |
+| Nora Berg | nora@example.com | Participant |
+| Emil Olsen | emil@example.com | Participant |
+| Sara Nilsen | sara@example.com | Participant |
+| Jonas Lund | jonas@example.com | Participant |
+
+
+The ids for the test data are fixed, as not to deal with unique ids every time the database is seeded, when manually testing 
+in the .http-file.
+
+- **Unit tests:** Covers the business rules in the services. Uses an in-memory version of the database, a fake. 
   - AuthService: The password hasher is mocked with Moq, and the configuration needed for the service is stubbed. The tests
-cover registering and login, with a conflict registering a used email, and validation error with wrong email/password. 
+cover registering and login, with a conflict registering a used email, and a validation error with wrong email/password. 
   - CourseService: Tests deleting a course with active participants, and lowering the capacity level below the number of
   participants. 
   - RegistrationService: Tests cancelling an already canceled registration, and that canceling a registration frees up the spot. 
-- Integration tests: Call the API through WebApplicationFactory without the production database. They cover the public course 
+- **Integration tests:** Calls the API through WebApplicationFactory without the production database. They cover the public course 
   list, authentication (401), role-based authorization (403) and validation errors (400).
-- Known limitations: 
-  - The method for registering for a course uses a transaction, meaning the end point only works on a relational database. This 
+- **Known limitations:** 
+  - Registering for a course uses a transaction in the service layer, meaning the endpoint only works on a relational database. This 
   is done to make sure a course with one spot left doesn't overfill with two simultaneous requests. Thus, some important rules 
   have no automated tests, but are instead tested manually with the .http-file:
     - Registering for a full course
-    - Registering for a course that has started or isn't published
+    - Registering for a course that has started
     - Registering twice for the same course
     - Simultaneous requests for the same course 
   - The logins are rate limited to 10 requests per minute in the integration tests, but this can also be used
     to check that the rate limiter works. 
 
-Run all tests from the repository root:
+### Run unit and integration tests from the repository root:
 
 ```bash
 dotnet test
@@ -115,9 +123,34 @@ Only integration tests:
 dotnet test --filter "Category=Integration"
 ```
 
+### How to use the manual API tests:
+
+- Open the `.http` file in the project folder: `Kursplassen_Eksamen_Emne-3/Kursplassen_Eksamen_Emne-3.http`
+- Run the three login requests and paste each token at the top of the page at their respective places (e.g. Ida login => idaToken)
+- Test the requests top to bottom. 
+  - When creating a new course as Ida, paste the id at the top of the page under @newCourseId. 
+  - When registering Jonas for the Python course, paste the id at the top under @jonasRegistration.
+
+## Design choices
+
+- **Architecture:** Using controllers, a service layer and dependency injection, to keep the business logic out of the controllers
+  and DTOs for the endpoints to keep entities and sensitive fields out of the APIs requests and responses. 
+- **Authentication and authorization:** Login checks the email and the hashed password, and returns a JSON Web 
+  Token with the users id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
+  policies, which also checks if the user owns the course or registration.   
+- **Error handling:** A global error handler which turns errors into consistent `ProblemDetail` responses, with the correct
+  status code and a message. Unexpected errors return a generic 500 with no stack traces or internal details. 
+- Logging: TODO (structured logging, no passwords or tokens)
+- **Health check:** `/health` checks that the API can reach its database, since the API cant work without it.
+  Returns 200(Healthy) or 503(Unhealthy), so a monitoring tool can act on the status alone. 
+- **Rate limiting:** Registration and login share a rate limit of 10 requests per minute, returning 429 when exceeded.
+  This is to slow down mass account creating and password guessing, hence why the queue limit is 0. 
+
 ## Possible improvements
 
 - TODO
+- Rate limiting: per ip address, add ma 3 tries for password guessing, fix for tests The limit is shared by all
+  clients; partitioning it per IP address would stop one client from using up the limit for everyone.
 
 ## Use of AI
 
