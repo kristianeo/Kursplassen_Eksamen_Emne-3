@@ -90,6 +90,12 @@ public class CourseService(KursplassenDbContext connection,
         var course = await connection.Courses.FindAsync(id);
         if (course == null)
             throw new NotFoundException("Course not found");
+
+        if (course.StartsAtUtc <= DateTime.UtcNow)
+            throw new ConflictException("A course that has already started can't be edited.");
+        
+        if (dto.StartsAtUtc <= DateTime.UtcNow)
+            throw new ValidationException("Start time must be in the future");
         
         if (dto.EndsAtUtc <= dto.StartsAtUtc)
             throw new ValidationException("End time must be after start time.");

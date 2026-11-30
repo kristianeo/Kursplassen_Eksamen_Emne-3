@@ -22,7 +22,14 @@ public class CourseServiceTests
     private static async Task<Course> AddCourseAsync(
         KursplassenDbContext db, int capacity, int activeRegistrations)
     {
-        var course = new Course { Id = Guid.NewGuid(), Capacity = capacity };
+        var course = new Course
+        {
+            Id = Guid.NewGuid(),
+            Capacity = capacity,
+            StartsAtUtc = DateTime.UtcNow.AddDays(2),
+            EndsAtUtc = DateTime.UtcNow.AddDays(3)
+        };
+        
         for (var i = 0; i < activeRegistrations; i++)
         {
             var participantId = Guid.NewGuid();
