@@ -114,10 +114,10 @@ The ids for the test data are fixed, so they stay the same every time the databa
 
 - **Unit tests:** Cover the business rules in the services. They use an in-memory version of the database, a fake. 
   - AuthService: The password hasher is mocked with Moq, and the configuration is stubbed. The tests check that registration
-  gives the participant role and stores a hashed password, that an email already in use gives 409, and that a wrong email 
-  or password gives 401.
-  - CourseService: Tests deleting a course with active registrations (409), and lowering the capacity below the number of
-  active registrations (409). 
+  gives the participant role and stores a hashed password, that an email already in use throws a `ConflictException` (409), 
+  and that a wrong email or password throws an `UnauthorizedException` (401).
+  - CourseService: Tests deleting a course with active registrations, and lowering the capacity below the number of
+  active registrations, both throw a `ConflictException` (409).
   - RegistrationService: Tests cancelling an already cancelled registration, and that cancelling a registration frees up the spot. 
 - **Integration tests:** Call the API through WebApplicationFactory without the production database. They cover the public course 
   list, authentication (401), role-based authorization (403) and validation errors (400).
@@ -159,13 +159,16 @@ dotnet test --filter "Category=Integration"
 
 ## Design choices
 
-- **Architecture:** Using controllers, a service layer and dependency injection, to keep the business logic out of the controllers
-  and DTOs for the endpoints to keep entities and sensitive fields out of the API's requests and responses. 
+- **Architecture:** Controllers handle HTTP, a service layer holds the business logic, and dependency injection connects them. 
+  DTOs keep entities and sensitive fields out of the API's requests and responses.
 - **Authentication and authorization:** Login checks the email and the hashed password, and returns a JSON Web 
   Token with the user's id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
   policies, which also check if the user owns the course or registration.   
-- **Error handling:** A global error handler turns errors into consistent `ProblemDetails` responses, with the correct
-  status code and a message. Unexpected errors return a generic 500 with no stack traces or internal details. 
+- **Error handling:** All errors are returned as `ProblemDetails`. A global exception handler maps the custom
+  exceptions (validation, not found, conflict, unauthorized and forbidden) to the correct status code and message,
+  and failed authorization is routed through the same handler. Invalid request bodies get ASP.NET's built-in
+  validation response, which lists each invalid field. Unexpected errors return a generic 500 without stack
+  traces or internal details.
 - **Logging:** Structured logging with message templates, so ids are stored as separate fields. Business
   events (registrations, logins, course changes) are logged in the services, and errors centrally in the
   exception handler. No passwords, tokens or personal data are logged.
@@ -177,7 +180,7 @@ dotnet test --filter "Category=Integration"
 
 ## Possible improvements
 
-- **Rate limiting per IP address:** The limit is currently shared by all users, so one user can use up the
+- **Rate limiting per IP address:** the limit is currently shared by all users, so one user can use up the
   limit for everyone, or a lot of traffic can set it off. A stricter limit for failed logins would help against
   password guessing.
 - **Automated tests for course registrations:** since the endpoint uses a transaction, it can't run on the in-memory database.
@@ -187,7 +190,7 @@ dotnet test --filter "Category=Integration"
   instructor would be needed in a real system.
 - **View course details:** `GET /api/courses/{courseId}` shows details for any course with a valid id, including
   drafts and cancelled courses. This is so users can see their past courses, and instructors their drafts and cancelled 
-  courses. A possible solution is to only show unpublished coursed to their owner, using a policy-based check. 
+  courses. A possible solution is to only show unpublished courses to their owner, using a policy-based check. 
 - **Changing the status of a course with active registrations:** an instructor can edit the status of a course to Draft or 
   Cancelled, while there are active registrations. The registrations then stay active on a non-active course. A solution
   could be to block the change to Draft, and cancel the active registrations when cancelling, also notifying the participants.
