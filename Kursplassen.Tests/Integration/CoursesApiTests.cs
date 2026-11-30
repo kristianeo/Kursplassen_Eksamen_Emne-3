@@ -72,13 +72,13 @@ public class CoursesApiTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.NotNull(courses);
         
         // Rest API course - Draft
-        Assert.DoesNotContain(courses, c => c.Title == "22222222-0000-0000-0000-000000000003"); 
+        Assert.DoesNotContain(courses, c => c.Id == Guid.Parse("22222222-0000-0000-0000-000000000003")); 
         
         // Git and GitHub course - Cancelled
-        Assert.DoesNotContain(courses, c => c.Title == "22222222-0000-0000-0000-000000000003"); 
+        Assert.DoesNotContain(courses, c => c.Id == Guid.Parse("22222222-0000-0000-0000-000000000004")); 
         
-        // Docker for utviklere - already started
-        Assert.DoesNotContain(courses, c => c.Title == "22222222-0000-0000-0000-000000000003"); 
+        // Docker for utviklere - Already started
+        Assert.DoesNotContain(courses, c => c.Id == Guid.Parse("22222222-0000-0000-0000-000000000005")); 
         
         Assert.All(courses, c => Assert.True(c.StartsAtUtc > DateTime.UtcNow));
     }

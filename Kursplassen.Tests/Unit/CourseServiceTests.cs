@@ -67,7 +67,7 @@ public class CourseServiceTests
     }
 
     [Fact]
-    public async Task DeleteCourseWithActiveRegistrations_ThrowsConflict()
+    public async Task DeleteCourse_WithActiveRegistrations_ThrowsConflict()
     {
         await using var db = CreateDb();
 

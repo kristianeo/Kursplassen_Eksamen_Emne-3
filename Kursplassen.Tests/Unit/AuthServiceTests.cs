@@ -129,7 +129,7 @@ public class AuthServiceTests
 
         var loginResponseDto = await service.LoginAsync(new LoginDto { Email = "nora@example.com", Password = "Test1234!" });
         
-        Assert.NotNull(loginResponseDto.Token);
+        Assert.False(string.IsNullOrEmpty(loginResponseDto.Token));
         hasher.Verify(h => h.VerifyHashedPassword(It.IsAny<User>(), It.IsAny<string>(), "Test1234!"), Times.Once);
     }
     
@@ -144,6 +144,6 @@ public class AuthServiceTests
 
         var loginResponseDto = await service.LoginAsync(new LoginDto { Email = " noRa@eXAmple.cOm   ", Password = "Test1234!" });
         
-        Assert.NotNull(loginResponseDto);
+        Assert.False(string.IsNullOrEmpty(loginResponseDto.Token));
     }
 }
