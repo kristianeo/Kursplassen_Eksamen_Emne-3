@@ -70,7 +70,19 @@ public class CoursesApiTests : IClassFixture<WebApplicationFactory<Program>>
         _output.WriteLine(body);
         
         Assert.NotNull(courses);
+        
+        // Rest API course - Draft
+        Assert.DoesNotContain(courses, c => c.Title == "22222222-0000-0000-0000-000000000003"); 
+        
+        // Git and GitHub course - Cancelled
+        Assert.DoesNotContain(courses, c => c.Title == "22222222-0000-0000-0000-000000000003"); 
+        
+        // Docker for utviklere - already started
+        Assert.DoesNotContain(courses, c => c.Title == "22222222-0000-0000-0000-000000000003"); 
+        
+        Assert.All(courses, c => Assert.True(c.StartsAtUtc > DateTime.UtcNow));
     }
+    
     [Fact]
     public async Task Create_InvalidDate_ReturnsBadRequest()
     {
