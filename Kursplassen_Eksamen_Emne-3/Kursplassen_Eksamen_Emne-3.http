@@ -52,6 +52,10 @@ Content-Type: application/json
 GET {{host}}/api/courses
 Accept: application/json
 
+### View user courses (both active and cancelled registrations) => 200 OK
+GET {{host}}/api/Registrations/mine
+Accept: application/json
+
 ### Course details with registered count and available spots => 200 OK
 GET {{host}}/api/courses/{{pythonCourseId}}
 Accept: application/json
@@ -104,6 +108,21 @@ Content-Type: application/json
   "status": "Published"
 }
 
+### Register a course with end time before start time => 400 Bad Request
+POST {{host}}/api/courses
+Content-Type: application/json
+Authorization: Bearer {{idaToken}}
+
+{
+  "title": "End time before start time",
+  "description": "Throws error",
+  "startsAtUtc": "2027-01-15T14:00:00Z",
+  "endsAtUtc": "2027-01-15T09:00:00Z",
+  "location": "Oslo, Auditoriumet",
+  "capacity": 12,
+  "status": "Draft"
+}
+
 ### Omar tries to edit Ida's course => 403 Forbidden
 PUT {{host}}/api/courses/{{newCourseId}}
 Content-Type: application/json
@@ -118,6 +137,11 @@ Authorization: Bearer {{omarToken}}
   "capacity": 12,
   "status": "Published"
 }
+
+### Ida deletes her created course => 201 No Content
+DELETE {{host}}/api/courses/{{newCourseId}}
+Content-Type: application/json
+Authorization: Bearer {{idaToken}}
 
 ### Register Jonas for the Python course => 201 Created (Paste the id above)
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
@@ -143,6 +167,12 @@ Authorization: Bearer {{jonasToken}}
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 Authorization: Bearer {{idaToken}}
 
-### Register for a course that is a draft
+### Register for a course that is a draft => 403 Forbidden
 POST {{host}}/api/courses/{{restCourseId}}/registrations
 Authorization: Bearer {{jonasToken}}
+
+### Register for a course without a token
+POST {{host}}/api/courses/{{pythonCourseId}}/registrations
+
+### Health check 
+GET {{host}}/health
