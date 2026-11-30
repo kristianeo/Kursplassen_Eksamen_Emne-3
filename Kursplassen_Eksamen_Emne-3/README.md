@@ -1,9 +1,9 @@
 # Kursplassen API
 
-An API for managing courses. A participant can look at available courses, sign up and 
+An API for managing courses. A participant can look at available courses, register and 
 see their own registrations, and cancel them. Instructors can publish and administer their own courses. The courses have limited 
-capacity, and registering reserves one spot. A participant can only sign up for a course once, and they cannot
-sign up for a course that is full. 
+capacity, and registering reserves one spot. A participant can only have one active registration per course, and they cannot
+register for a course that is full. Cancelling a registration frees up their spot.
 
 ## Contents
 
@@ -13,6 +13,7 @@ sign up for a course that is full.
 - [API documentation and examples](#api-documentation-and-examples)
 - [Tests](#tests)
 - [Design choices](#design-choices)
+- [Possible improvements](#possible-improvements)
 - [Use of AI](#use-of-ai)
 
 ## Prerequisites
@@ -48,7 +49,7 @@ If port 3307 is already in use, change it in both docker-compose.yml ("3307:3306
 - I chose a code-first approach for the database, as this allowed me to write the models based on the ER diagrams, and
 generate the database matching the types and constraints. I prefer this approach compared to writing the raw SQL. 
 Any changes to the schema are documented in the migrations, which makes it easier to keep track. 
-- The database is created and seeded automatically in Development, and the integrations tests creates the same schema 
+- The database is created and seeded automatically in Development, and the integrations tests create the same schema 
 from the same model in the in-memory database.
 - Manual alternative (creates the tables, without starting the API):
 
@@ -71,7 +72,7 @@ from the same model in the in-memory database.
 
 ## Tests
 
-The test data(seeded data) follows that of Vedlegg 1, and all seeded users have the password `Test1234!`.
+The test data (seeded data) follows that of Vedlegg 1, and all seeded users have the password `Test1234!`.
 
 | Name | Email | Role |
 |---|---|---|
@@ -84,26 +85,26 @@ The test data(seeded data) follows that of Vedlegg 1, and all seeded users have 
 
 
 The ids for the test data are fixed, as not to deal with unique ids every time the database is seeded, when manually testing 
-in the .http-file.
+in the .http file.
 
 - **Unit tests:** Covers the business rules in the services. Uses an in-memory version of the database, a fake. 
   - AuthService: The password hasher is mocked with Moq, and the configuration needed for the service is stubbed. The tests
-cover registering and login, with a conflict registering a used email, and a validation error with wrong email/password. 
-  - CourseService: Tests deleting a course with active participants, and lowering the capacity level below the number of
-  participants. 
-  - RegistrationService: Tests cancelling an already canceled registration, and that canceling a registration frees up the spot. 
+cover registering and login, throwing 409 registering an email in use, and 401 entering a wrong email/password. The tests
+  also checks the role and hashed password.
+  - CourseService: Tests deleting a course with active registrations (409), and lowering the capacity below the number of
+  participants (409). 
+  - RegistrationService: Tests cancelling an already cancelled registration, and that canceling a registration frees up the spot. 
 - **Integration tests:** Calls the API through WebApplicationFactory without the production database. They cover the public course 
   list, authentication (401), role-based authorization (403) and validation errors (400).
 - **Known limitations:** 
   - Registering for a course uses a transaction in the service layer, meaning the endpoint only works on a relational database. This 
   is done to make sure a course with one spot left doesn't overfill with two simultaneous requests. Thus, some important rules 
-  have no automated tests, but are instead tested manually with the .http-file:
+  have no automated tests, but are instead tested manually with the .http file:
     - Registering for a full course
     - Registering for a course that has started
     - Registering twice for the same course
     - Simultaneous requests for the same course 
-  - The logins are rate limited to 10 requests per minute in the integration tests, but this can also be used
-    to check that the rate limiter works. 
+  - The logins are rate limited to 10 requests per minute, which also applies when the integration tests are run.
 
 ### Run unit and integration tests from the repository root:
 
@@ -134,23 +135,26 @@ dotnet test --filter "Category=Integration"
 ## Design choices
 
 - **Architecture:** Using controllers, a service layer and dependency injection, to keep the business logic out of the controllers
-  and DTOs for the endpoints to keep entities and sensitive fields out of the APIs requests and responses. 
+  and DTOs for the endpoints to keep entities and sensitive fields out of the API's requests and responses. 
 - **Authentication and authorization:** Login checks the email and the hashed password, and returns a JSON Web 
-  Token with the users id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
+  Token with the user's id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
   policies, which also checks if the user owns the course or registration.   
-- **Error handling:** A global error handler which turns errors into consistent `ProblemDetail` responses, with the correct
+- **Error handling:** A global error handler which turns errors into consistent `ProblemDetails` responses, with the correct
   status code and a message. Unexpected errors return a generic 500 with no stack traces or internal details. 
-- Logging: TODO (structured logging, no passwords or tokens)
-- **Health check:** `/health` checks that the API can reach its database, since the API cant work without it.
-  Returns 200(Healthy) or 503(Unhealthy), so a monitoring tool can act on the status alone. 
+- **Logging:** Structured logging with message templates, so ids are stored as separate fields. Business
+  events (registrations, logins, course changes) are logged in the services, and errors centrally in the
+  exception handler. No passwords, tokens or personal data are logged.
+- **Health check:** `/health` checks that the API can reach its database, since the API can't work without it.
+  Returns 200 (Healthy) or 503 (Unhealthy), so a monitoring tool can act on the status alone. 
 - **Rate limiting:** Registration and login share a rate limit of 10 requests per minute, returning 429 when exceeded.
-  This is to slow down mass account creating and password guessing, hence why the queue limit is 0. 
+  This is to slow down mass account creation and password guessing, hence why the queue limit is 0. 
 
 ## Possible improvements
 
 - TODO
 - Rate limiting: per ip address, add ma 3 tries for password guessing, fix for tests The limit is shared by all
   clients; partitioning it per IP address would stop one client from using up the limit for everyone.
+- Cant edit course after its been
 
 ## Use of AI
 
@@ -172,19 +176,21 @@ RegistrationOwner policies
 - Reviews and debugging: Finding wrong comparisons, typos, faulty route names and reviewing the tests
 
 **How AI affected the solution:** It sped up the setup-process and aided in debugging. It helped me with the issue of registering
-for a course again after canceling, suggesting adding ActiveParticipationUserId with a unique index to allow re-registration.
+for a course again after canceling, suggesting adding ActiveParticipantUserId with a unique index to allow re-registration.
 
-**What I assessed, changed or developed further myself:** I wanted to create policies for CourseOwner and RegistrationOwner.
-I got a suggestion from AI where an unauthorized user could get through if the course is null, and the service handled 
-the null exception. I changed this so the null check is in the policy, but it checks the role first and only throws a 404 if
-the user is an instructor. To add /health to Swagger, AI suggested the use of minimal APIs, but I
-decided to go with a controller to match the rest of the project layout. 
+**What I assessed, changed or developed further myself:** 
+- I wanted to create policies for CourseOwner and RegistrationOwner. I got a suggestion from AI where an instructor 
+  got through when the course was null, and the service handled the null exception. This means an instructor passes the 
+  policy without fulfilling it, so I changed this so the null check is in the policy, it checks the course/registration anyway to 
+  find the id. 
+- To add /health to Swagger, AI suggested the use of minimal APIs, but I decided to go with a controller to match the 
+  rest of the project layout. 
 
 **Errors and limitations:** I did not let AI make any changes in the project, only give me suggestions. It could not build or run
 the project, so I had to test everything myself. I made these choices deliberately, to have full control and ownership over the 
-code. The AI made multiple faulty suggestions, including suggestions that directly goes against the exams wording. It also suggested
-locking the course row with raw SQL in the service to avoid going over max capacity, but all database access should be in EF 
-Core. I learned not to rely 100% on AI to make sure all the requirements for the exam were met, and to think about exactly
+code. The AI made multiple faulty suggestions, including suggestions that directly go against the exam's wording. It also suggested
+locking the course row with raw SQL in the service to avoid going over max capacity, but all queries should be in LINQ. 
+I learned not to rely 100% on AI to make sure all the requirements for the exam were met, and to think about exactly
 what I want my methods to achieve. 
 
 
