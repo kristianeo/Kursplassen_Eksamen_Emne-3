@@ -3,6 +3,7 @@
 @pythonCourseId = 22222222-0000-0000-0000-000000000001
 @sqlCourseId = 22222222-0000-0000-0000-000000000002
 @restCourseId = 22222222-0000-0000-0000-000000000003
+@dockerCourseId = 22222222-0000-0000-0000-000000000005
 @newCourseId = 
 
 @idaToken = 
@@ -135,6 +136,21 @@ Authorization: Bearer {{omarToken}}
   "endsAtUtc": "2027-01-15T15:00:00Z",
   "location": "Nettbasert",
   "capacity": 12,
+  "status": "Published"
+}
+
+### Omar tries to edit a course that has started => 409 Conflict
+PUT {{host}}/api/courses/{{dockerCourseId}}
+Content-Type: application/json
+Authorization: Bearer {{omarToken}}
+
+{
+  "title": "Docker for utviklere",
+  "description": "Kurset har allerede begynt",
+  "startsAtUtc": "2027-11-10T09:00:00Z",
+  "endsAtUtc": "2027-11-10T14:00:00Z",
+  "location": "Sandefjord, rom A",
+  "capacity": 10,
   "status": "Published"
 }
 
