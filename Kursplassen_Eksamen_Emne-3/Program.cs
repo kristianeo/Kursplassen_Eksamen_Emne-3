@@ -69,6 +69,8 @@ builder.Services.AddDbContext<KursplassenDbContext>(options =>
 
 builder.Services.AddRateLimiter(options =>
 {
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    
     options.AddFixedWindowLimiter("limit", opt =>
     {
         opt.PermitLimit = 10;
@@ -153,7 +155,5 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
-
-app.MapHealthChecks("/health");
 
 app.Run();

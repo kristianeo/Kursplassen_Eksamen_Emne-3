@@ -8,6 +8,7 @@ namespace Kursplassen_Eksamen_Emne_3.Controllers;
 public class HealthController(HealthCheckService healthChecks) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Get()
     {
