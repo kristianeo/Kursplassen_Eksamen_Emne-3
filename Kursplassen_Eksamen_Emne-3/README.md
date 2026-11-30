@@ -1,9 +1,34 @@
 # Kursplassen API
 
-An API for managing courses. A participant can look at available courses, register and 
-see their own registrations, and cancel them. Instructors can publish and administer their own courses. The courses have limited 
-capacity, and registering reserves one spot. A participant can only have one active registration per course, and they cannot
-register for a course that is full. Cancelling a registration frees up their spot.
+An API for managing courses. 
+
+Anyone can:
+- see a list of published courses that haven't started yet
+- see the details of a course, including the number of registrations and available spots
+- register as a new user, who always gets the participant role
+
+Registered users (participants and instructors) can:
+- log in with their email and password and receive a token, which is used for the endpoints below
+
+The courses:
+- have a limited capacity of at least 1, and each active registration reserves one spot
+- must end after they start, and must have a title and a location
+- can be Draft, Published or Cancelled; a new course can only be created as Draft or Published
+- cannot be deleted while they have active registrations
+
+An instructor can:
+- create courses, and automatically becomes their owner
+- edit their own courses that haven't started yet, including cancelling them
+  (the capacity cannot be lowered below the number of active registrations)
+- delete their own courses that have no active registrations
+- not edit or delete other instructors' courses
+
+A participant can:
+- register for published courses that haven't started and aren't full
+- have only one active registration per course
+- see their own registrations, including cancelled ones, with course information
+- cancel their own registrations, which frees the spot and lets them register again later
+- not see or cancel other participants' registrations
 
 ## Contents
 
@@ -46,10 +71,10 @@ If port 3307 is already in use, change it in both docker-compose.yml ("3307:3306
 
 ## Database setup and migrations
 
-- I chose a code-first approach for the database, as this allowed me to write the models based on the ER diagrams, and
+- I chose a code-first approach for the database, as this allowed me to write the models based on the ER diagram and
 generate the database matching the types and constraints. I prefer this approach compared to writing the raw SQL. 
 Any changes to the schema are documented in the migrations, which makes it easier to keep track. 
-- The database is created and seeded automatically in Development, and the integrations tests create the same schema 
+- The database is created and seeded automatically in Development, and the integration tests create the same schema 
 from the same model in the in-memory database.
 - Manual alternative (creates the tables, without starting the API):
 
@@ -84,17 +109,16 @@ The test data (seeded data) follows that of Vedlegg 1, and all seeded users have
 | Jonas Lund | jonas@example.com | Participant |
 
 
-The ids for the test data are fixed, as not to deal with unique ids every time the database is seeded, when manually testing 
-in the .http file.
+The ids for the test data are fixed, so they stay the same every time the database is seeded.
 
-- **Unit tests:** Covers the business rules in the services. Uses an in-memory version of the database, a fake. 
+- **Unit tests:** Cover the business rules in the services. Uses an in-memory version of the database, a fake. 
   - AuthService: The password hasher is mocked with Moq, and the configuration needed for the service is stubbed. The tests
 cover registering and login, throwing 409 registering an email in use, and 401 entering a wrong email/password. The tests
-  also checks the role and hashed password.
+  also check the role and hashed password.
   - CourseService: Tests deleting a course with active registrations (409), and lowering the capacity below the number of
-  participants (409). 
-  - RegistrationService: Tests cancelling an already cancelled registration, and that canceling a registration frees up the spot. 
-- **Integration tests:** Calls the API through WebApplicationFactory without the production database. They cover the public course 
+  active registrations (409). 
+  - RegistrationService: Tests cancelling an already cancelled registration, and that cancelling a registration frees up the spot. 
+- **Integration tests:** Call the API through WebApplicationFactory without the production database. They cover the public course 
   list, authentication (401), role-based authorization (403) and validation errors (400).
 - **Known limitations:** 
   - Registering for a course uses a transaction in the service layer, meaning the endpoint only works on a relational database. This 
@@ -138,7 +162,7 @@ dotnet test --filter "Category=Integration"
   and DTOs for the endpoints to keep entities and sensitive fields out of the API's requests and responses. 
 - **Authentication and authorization:** Login checks the email and the hashed password, and returns a JSON Web 
   Token with the user's id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
-  policies, which also checks if the user owns the course or registration.   
+  policies, which also check if the user owns the course or registration.   
 - **Error handling:** A global error handler which turns errors into consistent `ProblemDetails` responses, with the correct
   status code and a message. Unexpected errors return a generic 500 with no stack traces or internal details. 
 - **Logging:** Structured logging with message templates, so ids are stored as separate fields. Business
@@ -147,18 +171,29 @@ dotnet test --filter "Category=Integration"
 - **Health check:** `/health` checks that the API can reach its database, since the API can't work without it.
   Returns 200 (Healthy) or 503 (Unhealthy), so a monitoring tool can act on the status alone. 
 - **Rate limiting:** Registration and login share a rate limit of 10 requests per minute, returning 429 when exceeded.
-  This is to slow down mass account creation and password guessing, hence why the queue limit is 0. 
+  This is to slow down mass account creation and password guessing, so requests over the limit are rejected straight away 
+  (queue limit 0) instead of waiting. 
 
 ## Possible improvements
 
-- TODO
-- Rate limiting: per ip address, add ma 3 tries for password guessing, fix for tests The limit is shared by all
-  clients; partitioning it per IP address would stop one client from using up the limit for everyone.
-- Cant edit course after its been
+- **Rate limiting per IP address:** The limit is currently shared by all users, so one user can use up the
+  limit for everyone, or a lot of traffic can set it off. A stricter limit for failed logins would be beneficial
+  for password guessing.
+- **Automated tests for course registrations:** Since the endpoint uses a transaction, it cant run on the in-memory database.
+    Testing against a real MySql in a throwaway container could be a possible solution.
+- **Partial updates:** a `PATCH` endpoint would let instructors change single fields without sending the whole course.
+- **Managing instructors:** instructors only come from the seed data. An admin endpoint for promoting users to
+  instructor would be needed in a real system.
+- **View course details:** `GET /api/courses/{courseId}` shows details for any course with a valid id, including
+  drafts and cancelled courses. This is so users can see their past courses, and instructors their drafts and cancelled 
+  courses. A possible solution only show unpublished coursed to their owner, using a policy-based check. 
+- **Changing the status of a course with active registrations:** An instructor can edit the status of a course to Draft or 
+  Cancelled, while there are active registrations. The registrations then stay active on a non-active course. A solution
+  could be to block the change to Draft, and cancel the active registrations when cancelling, also notifying the participants.
 
 ## Use of AI
 
-I used Claude as an AI-assistant throughout this project: to make sure I included all the exam requirements, 
+I used Claude as an AI assistant throughout this project: to make sure I included all the exam requirements, 
 to help save time writing code I had already structured beforehand, writing the seeder data, explain concepts,
 suggest improvements to my own code, and review the code for possible bugs or typing errors.
 
@@ -175,22 +210,21 @@ RegistrationOwner policies
 - Explaining the unit test concepts and showing me an example I used as a scaffold for further tests
 - Reviews and debugging: Finding wrong comparisons, typos, faulty route names and reviewing the tests
 
-**How AI affected the solution:** It sped up the setup-process and aided in debugging. It helped me with the issue of registering
-for a course again after canceling, suggesting adding ActiveParticipantUserId with a unique index to allow re-registration.
+**How AI affected the solution:** It sped up the setup process and aided in debugging. It helped me with the issue of registering
+for a course again after cancelling, suggesting adding ActiveParticipantUserId with a unique index to allow re-registration.
 
 **What I assessed, changed or developed further myself:** 
-- I wanted to create policies for CourseOwner and RegistrationOwner. I got a suggestion from AI where an instructor 
-  got through when the course was null, and the service handled the null exception. This means an instructor passes the 
-  policy without fulfilling it, so I changed this so the null check is in the policy, it checks the course/registration anyway to 
-  find the id. 
+- I wanted to create policies for CourseOwner and RegistrationOwner. In the AI suggestion, a user passed the policy
+  when the course/registration didn't exist, and the service threw 404. Since the policy already looks up the
+  course/registration, I made it return 404 itself, so the policy only succeeds when the user is the owner.
 - To add /health to Swagger, AI suggested the use of minimal APIs, but I decided to go with a controller to match the 
   rest of the project layout. 
 
 **Errors and limitations:** I did not let AI make any changes in the project, only give me suggestions. It could not build or run
 the project, so I had to test everything myself. I made these choices deliberately, to have full control and ownership over the 
 code. The AI made multiple faulty suggestions, including suggestions that directly go against the exam's wording. It also suggested
-locking the course row with raw SQL in the service to avoid going over max capacity, but all queries should be in LINQ. 
-I learned not to rely 100% on AI to make sure all the requirements for the exam were met, and to think about exactly
-what I want my methods to achieve. 
+locking the course row with raw SQL in the service to avoid going over max capacity, but all queries should be in LINQ to
+match the rest of the code. I learned not to rely 100% on AI to make sure all the requirements for the exam were met, and 
+to think about exactly what I want my methods to achieve. 
 
 
