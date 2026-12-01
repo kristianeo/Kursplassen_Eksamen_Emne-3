@@ -162,8 +162,8 @@ dotnet test --filter "Category=Integration"
 - **Architecture:** Controllers handle HTTP, a service layer holds the business logic, and dependency injection connects them. 
   DTOs keep entities and sensitive fields out of the API's requests and responses.
 - **Authentication and authorization:** Login checks the email and the hashed password, and returns a JSON Web 
-  Token with the user's id and role. The endpoints use the roles directly, or through the CourseOwner and RegistrationOwner 
-  policies, which also check if the user owns the course or registration.   
+  Token with the user's id and role. The endpoints use the roles directly, or through the CourseOwner or RegistrationOwner 
+  policies.   
 - **Error handling:** All errors are returned as `ProblemDetails`. A global exception handler maps the custom
   exceptions (validation, not found, conflict, unauthorized and forbidden) to the correct status code and message,
   and failed authorization is routed through the same handler. Invalid request bodies get ASP.NET's built-in
@@ -207,7 +207,6 @@ What AI helped with:
 - JWT and authorization policies - creating tokens on login, and help with how to create the CourseOwner and 
 RegistrationOwner policies
 - Setting up a global exception handler and documenting the error codes in Swagger
-- Moving the API into its own folder when adding the test project
 - Discussing rate-limiting options
 - Writing the .http examples I prompted 
 - Setting up the template for a universal logger method, to clean up the code where the logger is used 

@@ -1,7 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using Kursplassen_Eksamen_Emne_3;
-using Kursplassen_Eksamen_Emne_3.Exceptions;
 using Kursplassen_Eksamen_Emne_3.Handlers;
 using Kursplassen_Eksamen_Emne_3.Models;
 using Kursplassen_Eksamen_Emne_3.Services;
@@ -131,7 +130,7 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     
 // Health checks
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<KursplassenDbContext>();
+    .AddDbContextCheck<KursplassenDbContext>(name: "database");
 
 // Application services 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

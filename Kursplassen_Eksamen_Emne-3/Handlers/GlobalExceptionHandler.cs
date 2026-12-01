@@ -1,8 +1,9 @@
+using Kursplassen_Eksamen_Emne_3.Exceptions;
 using Kursplassen_Eksamen_Emne_3.Logging;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Kursplassen_Eksamen_Emne_3.Exceptions;
+namespace Kursplassen_Eksamen_Emne_3.Handlers;
 
 public class GlobalExceptionHandler(
     ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
