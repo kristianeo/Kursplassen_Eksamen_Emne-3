@@ -24,7 +24,7 @@ public class GlobalExceptionHandler(
         if (status == StatusCodes.Status500InternalServerError)
             Log.Status500Error(logger, exception, context.Request.Path);
         else
-            Log.Status400sError(logger, status, exception.Message);
+            Log.Status400Error(logger, status, exception.Message);
 
         context.Response.StatusCode = status;
         await context.Response.WriteAsJsonAsync(new ProblemDetails

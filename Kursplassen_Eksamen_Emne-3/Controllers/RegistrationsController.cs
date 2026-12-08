@@ -15,11 +15,11 @@ public class RegistrationsController(IRegistrationService service) : ControllerB
     
     [HttpPost("/api/courses/{courseId:Guid}/registrations")]
     [Authorize(Roles = "Participant")]
-    [ProducesResponseType<RegistrationDto>(StatusCodes.Status201Created)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<RegistrationDto>> Register(Guid courseId)
     {
         var created = await service.Create(courseId, CurrentUserId);

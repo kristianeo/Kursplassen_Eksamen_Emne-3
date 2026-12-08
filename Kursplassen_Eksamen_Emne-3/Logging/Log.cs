@@ -34,5 +34,5 @@ public static partial class Log
     public static partial void Status500Error(ILogger logger, Exception exception, PathString path);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Request rejected with {Status}: {Message}")]
-    public static partial void Status400sError(ILogger logger, int status, string message);
+    public static partial void Status400Error(ILogger logger, int status, string message);
 }
