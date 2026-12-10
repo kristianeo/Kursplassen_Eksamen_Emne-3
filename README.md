@@ -127,9 +127,8 @@ The ids for the test data are fixed, so they stay the same every time the databa
   is done to make sure a course with one spot left doesn't overfill with two simultaneous requests. Thus, some important rules 
   have no automated tests, but are instead tested manually with the .http file:
     - Registering for a full course
-    - Registering for a course that has started
     - Registering twice for the same course
-    - Simultaneous requests for the same course 
+    - Simultaneous requests for the same course (tested with two parallel requests from the terminal in the video)
   - The logins are rate limited to 10 requests per minute, which also applies when the integration tests are run.
 
 ### Run unit and integration tests from the repository root:
