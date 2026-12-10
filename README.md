@@ -40,6 +40,7 @@ A participant can:
 - [Design choices](#design-choices)
 - [Possible improvements](#possible-improvements)
 - [Use of AI](#use-of-ai)
+- [Reflection](#reflection)
 
 ## Prerequisites
 
@@ -234,4 +235,14 @@ locking the course row with raw SQL in the service to avoid going over max capac
 match the rest of the code. I learned not to rely 100% on AI to make sure all the requirements for the exam were met, and 
 to think about exactly what I want my methods to achieve. 
 
+## Reflection
+
+The exam gave me a good overview of how the parts of a REST API fit together, from the data model to
+authentication, error handling, logging and testing. I chose code-first from the ER diagram, and followed the
+exam's rules closely, for example by making CourseOwner and RegistrationOwner policies instead of roles. The
+hardest part was preventing overbooking with simultaneous requests: the transaction I used only works on a
+relational database, so those rules had to be tested manually instead of with the in-memory tests. Next time
+I would write the README while building the application, and not at the end. 
+
+I did not reuse any code from earlier assignments. 
 
