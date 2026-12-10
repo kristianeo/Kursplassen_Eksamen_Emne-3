@@ -179,11 +179,11 @@ Authorization: Bearer {{jonasToken}}
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 Authorization: Bearer {{jonasToken}}
 
-### Instructor tries to register for own course => 409 Conflict
+### Instructor tries to register for own course => 403 Forbidden
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 Authorization: Bearer {{idaToken}}
 
-### Register for a course that is a draft => 403 Forbidden
+### Register for a course that is a draft => 409 Conflict
 POST {{host}}/api/courses/{{restCourseId}}/registrations
 Authorization: Bearer {{jonasToken}}
 
