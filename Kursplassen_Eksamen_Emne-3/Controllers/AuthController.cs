@@ -9,7 +9,7 @@ namespace Kursplassen_Eksamen_Emne_3.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [EnableRateLimiting("limit")]
-public class AuthController(IUserService service) : ControllerBase
+public class AuthController(IAuthService service) : ControllerBase
 {
     [HttpPost("register")]
     [ProducesResponseType<UserDto>(StatusCodes.Status201Created)]

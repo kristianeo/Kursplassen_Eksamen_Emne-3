@@ -12,10 +12,10 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Kursplassen_Eksamen_Emne_3.Services;
 
-public class UserService(KursplassenDbContext connection, 
+public class AuthService(KursplassenDbContext connection, 
     IPasswordHasher<User> hasher,
     IConfiguration config,
-    ILogger<UserService> logger) : IUserService
+    ILogger<AuthService> logger) : IAuthService
 {
     public async Task<UserDto> RegisterAsync(CreateUserDto dto)
     {

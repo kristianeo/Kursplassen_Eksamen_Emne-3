@@ -3,7 +3,7 @@ using Kursplassen_Eksamen_Emne_3.Models;
 
 namespace Kursplassen_Eksamen_Emne_3.Services;
 
-public interface IUserService
+public interface IAuthService
 {
     Task<UserDto> RegisterAsync(CreateUserDto dto);
     Task<LoginResponseDto> LoginAsync(LoginDto dto);

@@ -66,7 +66,7 @@ public class AuthServiceTests
         hasher.Setup(h => 
             h.HashPassword(It.IsAny<User>(), "Test1234!")).Returns("hashed-password");
         
-        var service = new UserService(db, hasher.Object, CreateConfig(), NullLogger<UserService>.Instance);
+        var service = new AuthService(db, hasher.Object, CreateConfig(), NullLogger<AuthService>.Instance);
 
         var result = await service.RegisterAsync(new CreateUserDto
         {
@@ -84,8 +84,8 @@ public class AuthServiceTests
     {
         await using var db = CreateDb();
         await AddUserAsync(db);   // nora@example.com
-        var service = new UserService(db, CreateHasher(PasswordVerificationResult.Success).Object,
-            CreateConfig(), NullLogger<UserService>.Instance);
+        var service = new AuthService(db, CreateHasher(PasswordVerificationResult.Success).Object,
+            CreateConfig(), NullLogger<AuthService>.Instance);
 
         await Assert.ThrowsAsync<ConflictException>(() => service.RegisterAsync(new CreateUserDto
         {
@@ -99,7 +99,7 @@ public class AuthServiceTests
         await using var db = CreateDb();
         
         var hasher = CreateHasher(PasswordVerificationResult.Success);
-        var service = new UserService(db, hasher.Object, CreateConfig(), NullLogger<UserService>.Instance);
+        var service = new AuthService(db, hasher.Object, CreateConfig(), NullLogger<AuthService>.Instance);
         
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
             service.LoginAsync(new LoginDto { Email = "nobody@example.com", Password = "Test1234!" }));
@@ -114,7 +114,7 @@ public class AuthServiceTests
         await AddUserAsync(db);
         
         var hasher = CreateHasher(PasswordVerificationResult.Failed);
-        var service = new UserService(db, hasher.Object, CreateConfig(), NullLogger<UserService>.Instance);
+        var service = new AuthService(db, hasher.Object, CreateConfig(), NullLogger<AuthService>.Instance);
         
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
             service.LoginAsync(new LoginDto { Email = "nora@example.com", Password = "Test1234!" }));
@@ -127,7 +127,7 @@ public class AuthServiceTests
         await AddUserAsync(db);
         
         var hasher = CreateHasher(PasswordVerificationResult.Success);
-        var service = new UserService(db, hasher.Object, CreateConfig(), NullLogger<UserService>.Instance);
+        var service = new AuthService(db, hasher.Object, CreateConfig(), NullLogger<AuthService>.Instance);
 
         var loginResponseDto = await service.LoginAsync(new LoginDto { Email = "nora@example.com", Password = "Test1234!" });
         
@@ -143,7 +143,7 @@ public class AuthServiceTests
         await AddUserAsync(db);
         
         var hasher = CreateHasher(PasswordVerificationResult.Success);
-        var service = new UserService(db, hasher.Object, CreateConfig(), NullLogger<UserService>.Instance);
+        var service = new AuthService(db, hasher.Object, CreateConfig(), NullLogger<AuthService>.Instance);
 
         var loginResponseDto = await service.LoginAsync(new LoginDto { Email = " noRa@eXAmple.cOm   ", Password = "Test1234!" });
         

@@ -91,7 +91,8 @@ builder.Services.AddAuthentication("Bearer")
 
 // Authorization
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("CourseOwner", policy => policy.AddRequirements(new CourseOwnerRequirement()))
+    .AddPolicy("CourseOwner", policy => 
+        policy.AddRequirements(new CourseOwnerRequirement()))
     .AddPolicy("RegistrationOwner", policy =>
         policy.AddRequirements(new RegistrationOwnerRequirement()));
 
@@ -126,7 +127,7 @@ builder.Services.AddRateLimiter(options =>
 
 // Error handling 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-    builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails();
     
 // Health checks
 builder.Services.AddHealthChecks()
@@ -134,7 +135,7 @@ builder.Services.AddHealthChecks()
 
 // Application services 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
-builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ICourseService, CourseService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
 

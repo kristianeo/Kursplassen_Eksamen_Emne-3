@@ -60,16 +60,18 @@ public class CoursesApiTests : IClassFixture<WebApplicationFactory<Program>>
     }
     
     [Fact]
-    public async Task GetAll_ReturnsSuccessAndCourses()
+    public async Task GetAll_ReturnsSuccessAndFutureCourses()
     {
         var response = await _client.GetAsync("/api/courses");
-        response.EnsureSuccessStatusCode();
-        var courses = await response.Content.ReadFromJsonAsync<CourseSummaryDto[]>();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         
         var body = await response.Content.ReadAsStringAsync();
         _output.WriteLine(body);
         
+        var courses = await response.Content.ReadFromJsonAsync<CourseSummaryDto[]>();
+
         Assert.NotNull(courses);
+        Assert.NotEmpty(courses);
         
         // Rest API course - Draft
         Assert.DoesNotContain(courses, c => c.Id == Guid.Parse("22222222-0000-0000-0000-000000000003")); 
