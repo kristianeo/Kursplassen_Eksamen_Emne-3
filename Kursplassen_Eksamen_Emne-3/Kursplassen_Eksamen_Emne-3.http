@@ -65,7 +65,7 @@ Accept: application/json
 GET {{host}}/api/courses/00000000-0000-0000-0000-000000000000
 Accept: application/json
 
-### Register a course as Ida => 201 Created (Paste the id above)
+### Create a course as Ida => 201 Created (Paste the id above)
 POST {{host}}/api/courses
 Content-Type: application/json
 Authorization: Bearer {{idaToken}}
@@ -154,7 +154,7 @@ Authorization: Bearer {{omarToken}}
   "status": "Published"
 }
 
-### Ida deletes her created course => 201 No Content
+### Ida deletes her created course => 204 No Content
 DELETE {{host}}/api/courses/{{newCourseId}}
 Content-Type: application/json
 Authorization: Bearer {{idaToken}}
@@ -179,7 +179,7 @@ Authorization: Bearer {{jonasToken}}
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 Authorization: Bearer {{jonasToken}}
 
-### Instructor tries to register for own course => 403 Forbidden
+### Instructor tries to register for own course => 409 Conflict
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 Authorization: Bearer {{idaToken}}
 
@@ -187,7 +187,7 @@ Authorization: Bearer {{idaToken}}
 POST {{host}}/api/courses/{{restCourseId}}/registrations
 Authorization: Bearer {{jonasToken}}
 
-### Register for a course without a token
+### Register for a course without a token => 401 Unauthorized
 POST {{host}}/api/courses/{{pythonCourseId}}/registrations
 
 ### Health check 
